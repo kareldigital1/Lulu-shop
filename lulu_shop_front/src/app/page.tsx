@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const { store, products } = await loadStorefrontData();
+  const { store, products, refresh } = await loadStorefrontData();
 
   const baseUrl = getSiteUrl().origin;
   const structuredData = {
@@ -80,7 +80,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
-      <Storefront store={store} products={products} />
+      <Storefront store={store} products={products} refresh={refresh} />
     </>
   );
 }

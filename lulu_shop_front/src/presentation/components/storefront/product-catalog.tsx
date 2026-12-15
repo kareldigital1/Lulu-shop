@@ -33,6 +33,8 @@ import {
   normalizeCategoryFilter,
 } from "@/lib/product-category-groups";
 import { matchesProductSearch } from "@/lib/product-search";
+import type { StorefrontRefresh } from "@/lib/load-storefront-data";
+import { StorefrontStatus } from "./storefront-status";
 import { useCart } from "@/presentation/providers/cart-provider";
 import { ProductPhotoBackdrop } from "./product-photo-backdrop";
 import { ProductBadge } from "./product-badge";
@@ -99,7 +101,31 @@ function getStockStatus(stock: number) {
   return { className: "available", label: `${stock} en stock` };
 }
 
-export function ProductCatalog({
+type CatalogStateProps = Omit<ProductCatalogProps, "products"> & {
+  products: Product[] | null;
+  refresh: StorefrontRefresh;
+};
+
+export function ProductCatalog({ products, refresh, ...props }: CatalogStateProps) {
+  if (products === null) {
+    return (
+      <section className="section" id={props.sectionId}>
+        <div className="container">
+          <StorefrontStatus refresh={refresh} />
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <LoadedProductCatalog {...props} products={products} />
+      {refresh !== "ready" && <StorefrontStatus compact refresh={refresh} />}
+    </>
+  );
+}
+
+function LoadedProductCatalog({
   products,
   label,
   title,

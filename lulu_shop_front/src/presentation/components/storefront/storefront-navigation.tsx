@@ -15,7 +15,7 @@ type NavigationLink = {
 
 type StorefrontNavigationProps = {
   store: StoreContent;
-  products: Product[];
+  products: Product[] | null;
   links: NavigationLink[];
   logoHref?: string;
 };

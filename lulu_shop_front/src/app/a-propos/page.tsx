@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { loadStorefrontData } from "@/lib/load-storefront-data";
 import { createPageMetadata } from "@/lib/seo";
 import { AboutPage } from "@/presentation/components/storefront/about-page";
+import { StorefrontStatus } from "@/presentation/components/storefront/storefront-status";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,12 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function StoreAboutPage() {
-  const { store, products } = await loadStorefrontData();
+  const { store, products, refresh } = await loadStorefrontData();
 
-  return <AboutPage store={store} products={products} />;
+  return (
+    <>
+      <AboutPage store={store} products={products} />
+      {refresh !== "ready" && <StorefrontStatus compact refresh={refresh} />}
+    </>
+  );
 }

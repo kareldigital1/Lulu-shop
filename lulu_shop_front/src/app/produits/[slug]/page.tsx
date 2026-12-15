@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cache } from "react";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getProductGroup } from "@/lib/product-category-groups";
 import { loadStorefrontData } from "@/lib/load-storefront-data";
@@ -7,6 +9,7 @@ import { createPageMetadata } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/serialize-json-ld";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
 import { ProductDetailPage } from "@/presentation/components/storefront/product-detail-page";
+import { StorefrontStatus } from "@/presentation/components/storefront/storefront-status";
 
 type ProductDetailRouteProps = {
   params: Promise<{
@@ -16,9 +19,15 @@ type ProductDetailRouteProps = {
 
 export const dynamic = "force-dynamic";
 
-async function getProductBySlug(slug: string) {
-  const { store, products } = await loadStorefrontData();
+const getProductBySlug = cache(async (slug: string) => {
   const normalizedSlug = normalizeProductSlug(slug);
+  const { store, products, refresh } = await loadStorefrontData(
+    (catalog) => !catalog.some(
+      (entry) => entry.isActive && normalizeProductSlug(entry.slug) === normalizedSlug,
+    ),
+  );
+  if (products === null) return { unavailable: true, refresh } as const;
+
   const activeProducts = products
     .filter((product) => product.isActive)
     .sort((left, right) => left.order - right.order);
@@ -36,12 +45,14 @@ async function getProductBySlug(slug: string) {
     .filter((entry) => getProductGroup(entry.category) === getProductGroup(product.category) || entry.featured)
     .slice(0, 3);
 
-  return { store, product, products: activeProducts, relatedProducts };
-}
+  return { store, product, products: activeProducts, relatedProducts, refresh };
+});
 
 export async function generateMetadata({ params }: ProductDetailRouteProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getProductBySlug(slug);
+
+  if (data && "unavailable" in data) return {};
 
   if (!data) {
     return {
@@ -70,6 +81,17 @@ export default async function ProductPage({ params }: ProductDetailRouteProps) {
 
   if (!data) {
     notFound();
+  }
+
+  if ("unavailable" in data) {
+    return (
+      <main className="site-loading" id="main-content">
+        <div className="storefront-recovery">
+          <StorefrontStatus refresh={data.refresh} />
+          <Link className="btn btn-outline" href="/produits">Voir le catalogue</Link>
+        </div>
+      </main>
+    );
   }
 
   if (slug !== data.product.slug) {
@@ -160,6 +182,7 @@ export default async function ProductPage({ params }: ProductDetailRouteProps) {
         products={data.products}
         relatedProducts={data.relatedProducts}
       />
+      {data.refresh !== "ready" && <StorefrontStatus compact refresh={data.refresh} />}
     </>
   );
 }

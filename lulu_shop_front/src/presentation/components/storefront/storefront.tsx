@@ -26,6 +26,7 @@ import { getApiErrorMessage } from "@/core/infrastructure/http/request-manager";
 import { sendContactRequest } from "@/core/domain/use-cases/send-contact-request.use-case";
 import type { ContactRequestRepository } from "@/core/domain/repositories/contact-request.repository";
 import { contactRequestRepository } from "@/lib/container";
+import type { StorefrontRefresh } from "@/lib/load-storefront-data";
 import { ProductCatalog } from "./product-catalog";
 import { ProductPhotoBackdrop } from "./product-photo-backdrop";
 import { storefrontNavbarLinks } from "./storefront-links";
@@ -35,7 +36,8 @@ import { StorefrontNavigation } from "./storefront-navigation";
 
 type StorefrontProps = {
   store: StoreContent;
-  products: Product[];
+  products: Product[] | null;
+  refresh: StorefrontRefresh;
   /**
    * Injectable pour les tests et la réutilisation : par défaut, le composant
    * reprend l'implémentation câblée dans le composition root.
@@ -64,13 +66,14 @@ function formatHeroLabel(label: string, suffix: string) {
 export function Storefront({
   store,
   products,
+  refresh,
   contactRequests = contactRequestRepository,
 }: StorefrontProps) {
   const [contactValues, setContactValues] = useState<ContactRequestInput>(initialContactValues);
   const [contactErrors, setContactErrors] = useState<Partial<Record<keyof ContactRequestInput, boolean>>>({});
   const [contactStatus, setContactStatus] = useState<ContactStatus>({ type: "idle", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const activeProducts = products.filter((product) => product.isActive).sort((left, right) => left.order - right.order);
+  const activeProducts = (products ?? []).filter((product) => product.isActive).sort((left, right) => left.order - right.order);
   const popularProducts = getPopularProducts(activeProducts);
   const hasPopularProducts = popularProducts.length > 0;
   const homepageProducts = hasPopularProducts
@@ -119,7 +122,7 @@ export function Storefront({
     return () => {
       observer.disconnect();
     };
-  }, [products.length]);
+  }, [products?.length]);
 
   useEffect(() => {
     const statNumbers = Array.from(document.querySelectorAll<HTMLElement>(".hero-stat-number[data-count]"));
@@ -310,8 +313,8 @@ export function Storefront({
                     <ProductPhotoBackdrop src={store.heroImageUrl || heroProduct?.image || ""} />
                   ) : null}
                   <Image
-                    src={store.heroImageUrl || heroProduct?.image || "/images/robe.png"}
-                    alt={store.heroImageUrl ? `Sélection ${store.name}` : heroProduct?.name ?? "Robe de friperie femme chez Tata Lulu Shop à Abomey-Calavi"}
+                    src={store.heroImageUrl || heroProduct?.image || "/images/favicon-round-preview.png"}
+                    alt={store.heroImageUrl ? `Sélection ${store.name}` : heroProduct?.name ?? store.name}
                     width={600}
                     height={760}
                     preload
@@ -321,7 +324,7 @@ export function Storefront({
                 </div>
                 <div style={{ textAlign: "center", marginTop: 14, position: "relative", zIndex: 1 }}>
                   <p style={{ fontFamily: "var(--font-display)", fontWeight: 600, color: "var(--color-primary-text)" }}>
-                    {heroProduct?.name ?? "Robe Élégance"}
+                    {heroProduct?.name ?? store.name}
                   </p>
                   <p style={{ fontSize: "0.7rem", color: "var(--color-accent-dark)", letterSpacing: "1px" }}>
                     {heroProduct?.category ?? "Fripes de Luxe"}
@@ -342,7 +345,8 @@ export function Storefront({
         </section>
 
         <ProductCatalog
-          products={homepageProducts}
+          products={products === null ? null : homepageProducts}
+          refresh={refresh}
           mode="preview"
           label={
             hasPopularProducts

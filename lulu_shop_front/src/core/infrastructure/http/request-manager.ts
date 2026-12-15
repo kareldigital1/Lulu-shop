@@ -9,6 +9,30 @@ export const requestManager = axios.create({
   timeout: 10000,
 });
 
+export class StorefrontReadError extends Error {
+  constructor(path: string, readonly status?: number) {
+    super(`Lecture boutique impossible : ${path} (${status ?? "connexion"})`);
+  }
+
+  get retryable() {
+    return !this.status || this.status === 408 || this.status >= 500;
+  }
+}
+
+// Réservé aux deux lectures publiques : aucune relance des écritures ou de l'admin.
+export async function readStorefrontJson<T>(path: "/api/products" | "/api/store/homepage") {
+  try {
+    const response = await requestManager.get<T>(path);
+    // Un hébergeur en cours de démarrage peut répondre 200 avec une page HTML.
+    if (typeof response.data === "string") throw new StorefrontReadError(path, 503);
+    return response.data;
+  } catch (error) {
+    // Next journalise les échecs de revalidation : ne pas lui transmettre l'objet Axios.
+    if (axios.isAxiosError(error)) throw new StorefrontReadError(path, error.response?.status);
+    throw error;
+  }
+}
+
 type ApiErrorPayload = {
   message?: unknown;
   reference?: unknown;

@@ -75,20 +75,24 @@ export function ProductDetailPage({
     ) ??
     getVariantSizeStocks(initialVariant).find((entry) => entry.stock > 0) ??
     getVariantSizeStocks(initialVariant)[0];
-  const [selectedSize, setSelectedSize] = useState<ClothingSize>(
+  const [requestedSelection, setSelectedSize] = useState<ClothingSize>(
     initialSizeStock.size,
   );
+  // Les variantes peuvent changer lors d'une actualisation en arrière-plan.
   const selectedSizeStock =
     getVariantSizeStocks(selectedVariant).find(
-      (entry) => entry.size === selectedSize,
+      (entry) => entry.size === requestedSelection,
     ) ?? getVariantSizeStocks(selectedVariant)[0];
+  const selectedSize = selectedSizeStock.size;
   const selectedStock = selectedSizeStock?.stock ?? 0;
   const selectedImages =
     selectedVariant.images.length > 0 ? selectedVariant.images : [product.image];
-  const [selectedImage, setSelectedImage] = useState(
+  const [requestedImage, setSelectedImage] = useState(
     selectedImages[0] ?? product.image,
   );
-  const [quantity, setQuantity] = useState(selectedStock > 0 ? 1 : 0);
+  const selectedImage = selectedImages.includes(requestedImage) ? requestedImage : selectedImages[0];
+  const [requestedQuantity, setQuantity] = useState(1);
+  const quantity = Math.min(selectedStock, Math.max(1, requestedQuantity));
   const quantityInCart = getItemQuantity(
     product.slug,
     selectedVariant.id,
@@ -145,11 +149,11 @@ export function ProductDetailPage({
   }
 
   function decreaseQuantity() {
-    setQuantity((current) => Math.max(selectedStock > 0 ? 1 : 0, current - 1));
+    setQuantity(Math.max(1, quantity - 1));
   }
 
   function increaseQuantity() {
-    setQuantity((current) => Math.min(selectedStock, current + 1));
+    setQuantity(Math.min(selectedStock, quantity + 1));
   }
 
   function handleAddToCart() {

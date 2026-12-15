@@ -29,7 +29,7 @@ import { ProductPhotoBackdrop } from "./product-photo-backdrop";
 
 type CartDrawerProps = {
   store: StoreContent;
-  products: Product[];
+  products: Product[] | null;
 };
 
 function getCartDrawerStockState(stock: number, isActive: boolean) {
@@ -66,7 +66,7 @@ export function CartDrawer({ store, products }: CartDrawerProps) {
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
 
   const productMap = useMemo(
-    () => new Map(products.filter((product) => product.isActive).map((product) => [product.slug, product])),
+    () => new Map(products?.filter((product) => product.isActive).map((product) => [product.slug, product])),
     [products],
   );
 
@@ -189,7 +189,7 @@ export function CartDrawer({ store, products }: CartDrawerProps) {
   }
 
   useEffect(() => {
-    if (!isCartOpen) {
+    if (!isCartOpen || products === null) {
       return undefined;
     }
 
@@ -198,7 +198,7 @@ export function CartDrawer({ store, products }: CartDrawerProps) {
         updateQuantity(item.lineId, item.stock);
       }
     });
-  }, [cartLines, isCartOpen, updateQuantity]);
+  }, [cartLines, isCartOpen, products, updateQuantity]);
 
   useEffect(() => {
     if (!isCartOpen) {
@@ -247,6 +247,8 @@ export function CartDrawer({ store, products }: CartDrawerProps) {
             <h2 id="cartDrawerTitle">
               {createdOrder
                 ? "Commande créée"
+                : products === null && totalItems > 0
+                ? "Articles enregistrés"
                 : totalItems > 0
                 ? `${totalItems} article${totalItems > 1 ? "s" : ""} prêt${totalItems > 1 ? "s" : ""}`
                 : "Le panier est vide"}
@@ -309,6 +311,15 @@ export function CartDrawer({ store, products }: CartDrawerProps) {
             <Link href="/produits" className="btn btn-outline" onClick={closeCart}>
               Continuer mes achats
             </Link>
+          </div>
+        ) : products === null ? (
+          <div className="cart-drawer-empty" role="status">
+            <ShoppingBag size={34} strokeWidth={1.5} aria-hidden="true" />
+            <h3>Ton panier est conservé</h3>
+            <p>Le stock ne peut pas être vérifié pour le moment.</p>
+            <button type="button" className="btn btn-outline" onClick={closeCart}>
+              Retour à la boutique
+            </button>
           </div>
         ) : (
           <div className="cart-drawer-content">

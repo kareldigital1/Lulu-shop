@@ -13,7 +13,7 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function ProductsPage() {
-  const { store, products } = await loadStorefrontData();
+  const { store, products, refresh } = await loadStorefrontData();
 
-  return <CatalogPage store={store} products={products} />;
+  return <CatalogPage store={store} products={products} refresh={refresh} />;
 }

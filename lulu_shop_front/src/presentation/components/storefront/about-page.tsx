@@ -23,7 +23,7 @@ import { StorefrontNavigation } from "./storefront-navigation";
 
 type AboutPageProps = {
   store: StoreContent;
-  products: Product[];
+  products: Product[] | null;
 };
 
 const aboutNavigationLinks = storefrontNavbarLinks;

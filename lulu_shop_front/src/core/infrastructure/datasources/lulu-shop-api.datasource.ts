@@ -46,6 +46,7 @@ import { mapProductDto } from "../dtos/product.dto";
 import { mapOrderDto } from "../dtos/order.dto";
 import { mapStoreContentDto } from "../dtos/store.dto";
 import {
+  readStorefrontJson,
   requestManager,
   resolveApiAssetUrl,
   toApiAssetReference,
@@ -72,8 +73,8 @@ function readDownloadFileName(
 
 export class LuluShopApiDatasource {
   async getHomepageContent(): Promise<StoreContent> {
-    const response = await requestManager.get<StoreContent>("/api/store/homepage");
-    return mapStoreContentDto(response.data);
+    const content = await readStorefrontJson<StoreContent>("/api/store/homepage");
+    return mapStoreContentDto(content);
   }
 
   async getAdminStoreSettings(token: string): Promise<StoreContent> {
@@ -121,8 +122,8 @@ export class LuluShopApiDatasource {
   }
 
   async getProducts(): Promise<Product[]> {
-    const response = await requestManager.get<Product[]>("/api/products");
-    return response.data.map(mapProductDto);
+    const products = await readStorefrontJson<Product[]>("/api/products");
+    return products.map(mapProductDto);
   }
 
   async createContactRequest(input: ContactRequestInput): Promise<ContactRequestResponse> {
